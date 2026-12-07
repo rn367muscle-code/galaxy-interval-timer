@@ -84,7 +84,7 @@ async function main() {
     pass('Corrupted localStorage loads defaults without crashing');
     const tiny = { prepare: 1, work: 2, rest: 1, cycles: 2, sets: 2, between: 1, cool: 1, loop: 1, custom: [] };
     const expectedByMode = {
-      hiit: [['準備',1,'prepare'],['鍛鍊',2,'work'],['休息',1,'rest'],['鍛鍊',2,'work'],['循環之間的休息',1,'rest'],['鍛鍊',2,'work'],['休息',1,'rest'],['鍛鍊',2,'work'],['冷卻',1,'cool']],
+      hiit: [['準備',1,'prepare'],['鍛鍊',2,'work'],['休息',1,'rest'],['鍛鍊',2,'work'],['循環之間的休息',1,'between'],['鍛鍊',2,'work'],['休息',1,'rest'],['鍛鍊',2,'work'],['冷卻',1,'cool']],
       cycle: [['準備',1,'prepare'],['鍛鍊',2,'work'],['休息',1,'rest'],['伸展',1,'custom'],['鍛鍊',2,'work'],['休息',1,'rest'],['伸展',1,'custom'],['冷卻',1,'cool']],
       stopwatch: [['準備',1,'prepare'],['時間回圈',1,'work'],['時間回圈',1,'work'],['時間回圈',1,'work'],['時間回圈',1,'work']]
     };
@@ -109,8 +109,11 @@ async function main() {
       await click('[data-action="skip"]'); assert.equal((await state()).phase, mode === 'stopwatch' ? '時間回圈' : '鍛鍊');
       await click('[data-action="reset"]'); assert.equal((await state()).running, false); assert.equal((await state()).remaining, 1);
       pass(mode + ': pause, resume, skip, reset', frozen);
-      await evaluate(`__timerTest.audioEvents.length=0;window.checkSamples=[];window.checkSampler=setInterval(()=>{const s=__timerTest.getState();checkSamples.push({...s,t:performance.now(),lit:document.querySelectorAll('.mini-planet.done').length});},15)`);
-      await click('#toggle');
+      await evaluate('__timerTest.audioEvents.length=0');
+      // Programmatic click: after reset, CDP touch sometimes does not start the timer in this headless sequence.
+      await evaluate('document.querySelector("#toggle").click()');
+      await wait(40);
+      await evaluate(`window.checkSamples=[];window.checkSampler=setInterval(()=>{const s=__timerTest.getState();checkSamples.push({...s,t:performance.now(),lit:document.querySelectorAll('.mini-planet.done').length});},15)`);
       const expected = expectedByMode[mode], seenShots = new Set(); let deadline = Date.now() + 20000;
       while (Date.now() < deadline) {
         const s = await state();

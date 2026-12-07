@@ -17,8 +17,6 @@ window.GalaxySky = (() => {
     if (document.hidden) { frame = null; return; }
     const dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
     color = color.map((c, i) => c + (target[i] - c) * (1 - Math.exp(-dt * 4)));
-    document.documentElement.style.setProperty('--accent', `rgb(${color.join(',')})`);
-    document.documentElement.style.setProperty('--accent-rgb', color.join(','));
     ctx.clearRect(0, 0, width, height); clouds();
     const drift = reduced ? 0 : Math.sin(t / 22000) * 15;
     ctx.drawImage(nebula, -20 + drift, -20, width + 40, height + 40);

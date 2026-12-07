@@ -7,6 +7,7 @@ const small = { prepare: 1, work: 2, rest: 1, cycles: 2, sets: 2, between: 1, co
 test('HIIT: exact order, sets and no trailing rest; total 13 seconds', () => {
   const s = build('hiit', small);
   assert.deepEqual(s.map(p => p.name), ['準備', '鍛鍊', '休息', '鍛鍊', '循環之間的休息', '鍛鍊', '休息', '鍛鍊', '冷卻']);
+  assert.equal(s.find(p => p.name === '循環之間的休息').kind, 'between');
   assert.equal(s.reduce((a, p) => a + p.duration, 0), 13);
   assert.equal(build('hiit', { ...small, between: 0 }).filter(p => p.name === '循環之間的休息').length, 0);
 });

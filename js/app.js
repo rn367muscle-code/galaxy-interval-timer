@@ -4,7 +4,7 @@
   const main = document.querySelector('#main'), sheet = document.querySelector('#sheet'), form = document.querySelector('#edit-form');
   const names = { hiit: '高強度間歇訓練', cycle: '週期', stopwatch: '秒秒錶' };
   const labels = { prepare: '準備', work: '鍛鍊', rest: '休息', cycles: '週期', sets: '循環', between: '循環之間的休息', cool: '冷卻時間', loop: '時間回圈' };
-  const kinds = { prepare: 'prepare', work: 'work', rest: 'rest', cool: 'cool', between: 'rest' };
+  const kinds = { prepare: 'prepare', work: 'work', rest: 'rest', cool: 'cool', between: 'between' };
   let mode = store.read('mode', 'hiit'); if (typeof mode !== 'string' || !Object.hasOwn(names, mode)) mode = 'hiit';
   const settings = Object.fromEntries(Object.keys(names).map(m => [m, sanitize(m, store.read('settings.' + m, defaults[m]))]));
   const savedPrefs = store.read('preferences', {});
@@ -46,30 +46,48 @@
   }
   function setup() {
     const s = settings[mode];
-    main.innerHTML = `<div class="eyebrow">YOUR PACE. YOUR ORBIT.</div><div class="setup-head"><h2>${names[mode]}</h2><button class="text-button" data-action="save-preset">儲存</button></div><p class="subtitle">${mode === 'stopwatch' ? '讓時間繞行，專注此刻的節奏。' : '為下一次出發，設定你的專屬節奏。'}</p><div class="card">${Object.keys(defaults[mode]).filter(k => k !== 'custom').map(k => row(k, s[k])).join('')}${mode === 'cycle' ? s.custom.map((p, i) => `<div class="custom-row"><button class="setting-row" data-custom="${i}"><i class="phase-dot" style="--dot:${palettes[p.kind]}"></i><span class="row-label">${esc(p.name)}</span><strong class="row-value">${time(p.duration)}</strong></button><div class="reorder"><button data-up="${i}" aria-label="上移${esc(p.name)}" ${i === 0 ? 'disabled' : ''}>↑</button><button data-down="${i}" aria-label="下移${esc(p.name)}" ${i === s.custom.length - 1 ? 'disabled' : ''}>↓</button><button data-delete-segment="${i}" aria-label="刪除${esc(p.name)}">×</button></div></div>`).join('') : ''}</div>${mode === 'cycle' ? '<button class="add-segment" data-action="add-segment">＋ 增加新的計時器</button>' : ''}<div class="total-card"><span>${mode === 'stopwatch' ? '自由回圈' : '總訓練時間'}</span><strong>${mode === 'stopwatch' ? '∞' : time(GalaxyTimer.build(mode, s).reduce((a, p) => a + p.duration, 0))}</strong></div><button class="primary" data-action="open-run">進入星軌 <span class="arrow" aria-hidden="true">→</span></button><p class="footnote">${mode === 'hiit' ? '每個循環的最後一組鍛鍊，直接接續循環休息或冷卻。' : mode === 'cycle' ? '每個週期依序完成鍛鍊、休息與自訂計時器。' : '完成準備後持續計時，直到你按下停止。'}</p><button class="setup-cancel" data-action="cancel-settings">取消變更・還原上次進入的設定</button>`;
+    main.innerHTML = `<div class="setup-head"><h2>${names[mode]}</h2><button class="text-button" data-action="save-preset">儲存</button></div><p class="subtitle">${mode === 'stopwatch' ? '讓時間繞行，專注此刻的節奏。' : '為下一次出發，設定你的專屬節奏。'}</p><div class="setup-settings"><div class="card">${Object.keys(defaults[mode]).filter(k => k !== 'custom').map(k => row(k, s[k])).join('')}${mode === 'cycle' ? s.custom.map((p, i) => `<div class="custom-row"><button class="setting-row" data-custom="${i}"><i class="phase-dot" style="--dot:${palettes[p.kind]}"></i><span class="row-label">${esc(p.name)}</span><strong class="row-value">${time(p.duration)}</strong></button><div class="reorder"><button data-up="${i}" aria-label="上移${esc(p.name)}" ${i === 0 ? 'disabled' : ''}>↑</button><button data-down="${i}" aria-label="下移${esc(p.name)}" ${i === s.custom.length - 1 ? 'disabled' : ''}>↓</button><button data-delete-segment="${i}" aria-label="刪除${esc(p.name)}">×</button></div></div>`).join('') : ''}</div>${mode === 'cycle' ? '<button class="add-segment" data-action="add-segment">＋ 增加新的計時器</button>' : ''}</div><div class="setup-actions"><div class="total-card"><span>${mode === 'stopwatch' ? '自由回圈' : '總訓練時間'}</span><strong>${mode === 'stopwatch' ? '∞' : time(GalaxyTimer.build(mode, s).reduce((a, p) => a + p.duration, 0))}</strong></div><button class="primary" data-action="open-run">進入星軌 <span class="arrow" aria-hidden="true">→</span></button><p class="footnote">${mode === 'hiit' ? '每個循環的最後一組鍛鍊，直接接續循環休息或冷卻。' : mode === 'cycle' ? '每個週期依序完成鍛鍊、休息與自訂計時器。' : '完成準備後持續計時，直到你按下停止。'}</p></div><button class="setup-cancel" data-action="cancel-settings">取消變更・還原上次進入的設定</button>`;
   }
   function runScreen() {
-    main.innerHTML = `<div class="run-top"><button class="back" data-action="back">‹ 返回設定</button><span>${mode === 'stopwatch' ? '已用時間' : '週期'} <strong id="total">00:00</strong></span></div><div class="orbit"><svg viewBox="0 0 320 320" aria-hidden="true"><circle class="orbit-track" cx="160" cy="160" r="146"/><circle class="orbit-track" cx="160" cy="160" r="135"/><circle id="ring" class="orbit-progress" cx="160" cy="160" r="146" stroke-dasharray="917.346"/><circle id="orbit-dot" class="planet-orbit" cx="306" cy="160" r="4"/></svg><div class="count-wrap"><div class="phase-name" id="phase-name"></div><div class="countdown" id="countdown" aria-live="off"></div><div class="phase-caption" id="phase-caption">STAY IN YOUR ORBIT</div></div></div><div class="next-phase">接下來<strong id="next"></strong></div><div class="cycles"><span id="cycles-label"></span><div class="planets" id="planets" aria-label="已完成週期"></div></div><button class="primary" data-action="toggle" id="toggle">開始</button><div class="secondary-controls"><button data-action="skip">略過</button><button data-action="reset">重設</button>${mode === 'stopwatch' ? '<button data-action="stop">停止</button>' : ''}</div>`;
+    main.innerHTML = `<div class="run-top"><button class="back" data-action="back">‹ 返回設定</button><span>${mode === 'stopwatch' ? '已用時間' : '週期'} <strong id="total">00:00</strong></span></div><div class="orbit"><svg viewBox="0 0 320 320" aria-hidden="true"><circle class="orbit-track" cx="160" cy="160" r="146"/><circle class="orbit-track" cx="160" cy="160" r="135"/><circle id="ring" class="orbit-progress" cx="160" cy="160" r="146" stroke-dasharray="917.346"/><circle id="orbit-dot" class="planet-orbit" cx="306" cy="160" r="4"/></svg><div class="count-wrap"><div class="phase-name" id="phase-name"></div><div class="countdown" id="countdown" aria-live="off"></div><div class="phase-caption" id="phase-caption"></div></div></div><div class="next-phase">接下來<strong id="next"></strong></div><div class="cycles"><span id="cycles-label"></span><div class="planets" id="planets" aria-label="已完成週期"></div></div><button class="primary" data-action="toggle" id="toggle">開始</button><div class="secondary-controls"><button data-action="skip">略過</button><button data-action="reset">重設</button>${mode === 'stopwatch' ? '<button data-action="stop">停止</button>' : ''}</div>`;
     updateRun();
   }
   function more() {
-    main.innerHTML = `<div class="eyebrow">YOUR LITTLE UNIVERSE</div><h2>更多</h2><p class="subtitle">讓星軌更貼近你的習慣。</p><div class="section-label">聲音與顯示</div><div class="card"><label class="preference">音量<input id="volume" aria-label="音量" type="range" min="0" max="1" step="0.01" value="${preferences.volume}"></label><label class="preference">語音提示<input type="checkbox" id="voice" ${preferences.voice ? 'checked' : ''}></label><label class="preference">保持螢幕亮著<input type="checkbox" id="wake" ${preferences.wake ? 'checked' : ''}></label><label class="preference">減少動態<input type="checkbox" id="reduced" ${preferences.reduced ? 'checked' : ''}></label></div><div class="section-label">我的預設</div><div class="card">${presets.length ? presets.map(p => `<div class="preset"><div class="preset-name">${esc(p.name)}<small>${names[p.mode]}</small></div><button data-load="${esc(p.id)}">載入</button><button data-rename="${esc(p.id)}">改名</button><button data-remove="${esc(p.id)}">刪除</button></div>`).join('') : '<div class="empty">還沒有預設。設定好節奏後，按下「儲存」。</div>'}</div><div class="section-label">關於星軌</div><div class="card about">星軌計時器 v1<br>跟著自己的星軌，專注每一次呼吸。<br><br>聲音需要先點一下「開始」。若裝置靜音或系統限制音訊，可能無聲。<br>iOS 鎖定螢幕會暫停網頁執行；返回時會依時間校正，無法保證鎖屏提示音。本程式不提供震動。<br>${navigator.wakeLock ? '螢幕常亮由瀏覽器控制，低耗電模式或系統設定可能拒絕。' : '此瀏覽器不支援螢幕常亮，請自行調整裝置自動鎖定。'}<br>資料保存在此裝置的瀏覽器，清除網站資料也會清除預設。</div>`;
+    main.innerHTML = `<h2>更多</h2><p class="subtitle">讓星軌更貼近你的習慣。</p><div class="section-label">聲音與顯示</div><div class="card"><label class="preference">音量<input id="volume" aria-label="音量" type="range" min="0" max="1" step="0.01" value="${preferences.volume}"></label><label class="preference">語音提示<input type="checkbox" id="voice" ${preferences.voice ? 'checked' : ''}></label><label class="preference">保持螢幕亮著<input type="checkbox" id="wake" ${preferences.wake ? 'checked' : ''}></label><label class="preference">減少動態<input type="checkbox" id="reduced" ${preferences.reduced ? 'checked' : ''}></label></div><div class="section-label">我的預設</div><div class="card">${presets.length ? presets.map(p => `<div class="preset"><div class="preset-name">${esc(p.name)}<small>${names[p.mode]}</small></div><button data-load="${esc(p.id)}">載入</button><button data-rename="${esc(p.id)}">改名</button><button data-remove="${esc(p.id)}">刪除</button></div>`).join('') : '<div class="empty">還沒有預設。設定好節奏後，按下「儲存」。</div>'}</div><div class="section-label">關於星軌</div><div class="card about">星軌計時器 v1<br>跟著自己的星軌，專注每一次呼吸。<br><br>聲音需要先點一下「開始」。若裝置靜音或系統限制音訊，可能無聲。<br>iOS 鎖定螢幕會暫停網頁執行；返回時會依時間校正，無法保證鎖屏提示音。本程式不提供震動。<br>${navigator.wakeLock ? '螢幕常亮由瀏覽器控制，低耗電模式或系統設定可能拒絕。' : '此瀏覽器不支援螢幕常亮，請自行調整裝置自動鎖定。'}<br>資料保存在此裝置的瀏覽器，清除網站資料也會清除預設。</div>`;
   }
   let entrySettings = JSON.stringify(settings[mode]);
   function render() {
+    const isSetup = tab !== 'more' && screen === 'setup';
+    main.classList.toggle('setup-screen', isSetup);
+    document.querySelector('.app').classList.toggle('is-setup', isSetup);
+    updateVisuals();
     document.querySelectorAll('[data-tab]').forEach(b => { b.setAttribute('aria-selected', b.dataset.tab === tab); b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'); });
     if (tab === 'more') more(); else if (screen === 'run') runScreen(); else {
       setup(); const cancel = main.querySelector('.setup-cancel'); cancel.textContent = '取消';
       cancel.setAttribute('aria-label', '取消變更，還原上次進入的設定'); main.querySelector('.setup-head').prepend(cancel);
     }
   }
+  let visualColor;
+  function updateVisuals() {
+    const s = engine.snapshot(), inRun = screen === 'run' && tab !== 'more';
+    document.querySelector('.app').classList.toggle('is-running', inRun && s.running);
+    const color = inRun && !s.finished ? palettes[s.kind] || palettes.custom : palettes.custom;
+    if (color !== visualColor) {
+      // UI colors snap to the phase even when the sky canvas is not drawing.
+      document.documentElement.style.setProperty('--accent', color);
+      document.documentElement.style.setProperty('--accent-rgb', color.match(/[a-f\d]{2}/gi).map(x => parseInt(x, 16)).join(','));
+      visualColor = color;
+    }
+    GalaxySky.update(color, inRun && s.running && s.remaining <= 3, preferences.reduced);
+  }
   function updateRun() {
+    updateVisuals();
     if (tab === 'more' || screen !== 'run') return;
     const s = engine.snapshot();
     document.querySelector('#total').textContent = time(mode === 'stopwatch' ? s.elapsed : s.totalRemaining);
     document.querySelector('#phase-name').textContent = s.phase;
     document.querySelector('#countdown').textContent = s.finished ? '完成' : time(s.remaining);
-    document.querySelector('#phase-caption').textContent = s.finished ? 'TAKE A BREATH' : s.paused ? 'PAUSED · 隨時繼續' : 'STAY IN YOUR ORBIT';
+    document.querySelector('#phase-caption').textContent = s.finished ? '好好休息' : s.paused ? '已暫停' : '';
     document.querySelector('#next').textContent = s.finished ? '好好休息，準備下一次出發' : s.next ? `${s.next.name} ${time(s.next.duration)}` : '完成';
     document.querySelector('#cycles-label').textContent = mode === 'stopwatch' ? `已完成 ${s.loops} 次回圈` : `剩餘週期 ${Math.max(0, s.totalCycles - s.cyclesDone)} / ${s.totalCycles}`;
     const planets = document.querySelector('#planets'), count = mode === 'stopwatch' ? Math.min(s.loops + 1, 60) : s.totalCycles;
@@ -97,7 +115,7 @@
   const fieldTime = () => Number(document.querySelector('#edit-min').value) * 60 + Number(document.querySelector('#edit-sec').value);
   function editSegment(index) {
     const segment = settings.cycle.custom[index] || { name: '新計時器', duration: 30, kind: 'custom' };
-    openEdit('自訂計時器', `<label class="field-label" for="segment-name">名稱</label><input class="text-input" id="segment-name" maxlength="40" value="${esc(segment.name)}" required>${timeFields(segment.duration)}<label class="field-label" for="segment-kind">星雲色彩</label><select id="segment-kind">${Object.keys(palettes).map(k => `<option value="${k}" ${segment.kind === k ? 'selected' : ''}>${{ prepare: '金色星光', work: '青綠極光', rest: '玫紅星雲', cool: '深藍銀河', custom: '紫色星軌' }[k]}</option>`).join('')}</select>`, () => {
+    openEdit('自訂計時器', `<label class="field-label" for="segment-name">名稱</label><input class="text-input" id="segment-name" maxlength="40" value="${esc(segment.name)}" required>${timeFields(segment.duration)}<label class="field-label" for="segment-kind">星雲色彩</label><select id="segment-kind">${Object.keys(palettes).map(k => `<option value="${k}" ${segment.kind === k ? 'selected' : ''}>${{ prepare: '金色星光', work: '青綠極光', rest: '玫紅星雲', cool: '深藍銀河', between: '橙色星環', custom: '紫色星軌' }[k]}</option>`).join('')}</select>`, () => {
       const p = { name: document.querySelector('#segment-name').value.trim() || '新計時器', duration: fieldTime(), kind: document.querySelector('#segment-kind').value };
       if (index < 0) settings.cycle.custom.push(p); else settings.cycle.custom[index] = p;
       settings.cycle = sanitize('cycle', settings.cycle); saveSettings(); render();
@@ -159,8 +177,7 @@
     }
   });
   function tick(catchup = false) {
-    engine.tick(catchup); updateRun(); const s = engine.snapshot();
-    GalaxySky.update(screen === 'run' && tab !== 'more' && !s.finished ? palettes[s.kind] || palettes.custom : palettes.custom, screen === 'run' && s.running && s.remaining <= 3, preferences.reduced);
+    engine.tick(catchup); updateRun();
   }
   function frame() { if (!document.hidden) tick(); requestAnimationFrame(frame); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(true); if (engine.running) audio.unlock(); } updateWake(); });

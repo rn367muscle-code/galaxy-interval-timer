@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const palettes = { prepare: '#ffc857', work: '#2ee6c8', rest: '#ff4d7a', cool: '#3a6bff', custom: '#b694ff' };
+  const palettes = { prepare: '#ffda45', work: '#15f5cf', rest: '#ff427f', cool: '#4775ff', between: '#ff8a36', custom: '#b694ff' };
   const defaults = {
     hiit: { prepare: 10, work: 30, rest: 30, cycles: 4, sets: 1, between: 0, cool: 50, custom: [] },
     cycle: { prepare: 10, work: 30, rest: 30, cycles: 4, cool: 50, custom: [] },
@@ -35,7 +35,7 @@
         if (mode === 'cycle') for (const segment of s.custom) add(segment.name, segment.duration, segment.kind, cycle, set);
         if (list.length > before) list[before].cycleStart = true;
       }
-      if (mode === 'hiit' && set < s.sets - 1) add('循環之間的休息', s.between, 'rest', -1, set);
+      if (mode === 'hiit' && set < s.sets - 1) add('循環之間的休息', s.between, 'between', -1, set);
     }
     add('冷卻', s.cool, 'cool');
     return list;
